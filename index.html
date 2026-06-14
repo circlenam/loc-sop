@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D프린팅 LOC-SOP 트레이너 · 바이오분석오락실</title>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #12121a;
+  --bg3: #1a1a26;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --text: #e8e8f0;
+  --text2: #9090b0;
+  --text3: #5a5a7a;
+  --accent: #00e5ff;
+  --accent2: #00ff99;
+  --accent3: #ff6b6b;
+  --accent4: #ffd166;
+  --accent5: #c77dff;
+  --font-mono: 'Courier New', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-mono); min-height: 100vh; }
+
+/* HEADER */
+.header { background: var(--bg2); border-bottom: 1px solid var(--accent); padding: 1rem 1.5rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.header-back { color: var(--accent); text-decoration: none; font-size: 12px; border: 1px solid var(--accent); padding: 4px 10px; border-radius: 4px; transition: background 0.2s; }
+.header-back:hover { background: rgba(0,229,255,0.1); }
+.header-title { font-size: 17px; color: var(--accent); letter-spacing: 0.06em; text-shadow: 0 0 20px rgba(0,229,255,0.5); }
+.header-sub { font-size: 11px; color: var(--text3); margin-left: auto; text-align:right; line-height:1.5; }
+
+.main { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; }
+.panel-title { font-size: 11px; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+.btn { background: transparent; border: 1px solid var(--border2); border-radius: 4px; padding: 9px 16px; font-size: 12px; cursor: pointer; color: var(--text); font-family: var(--font-mono); transition: all 0.15s; }
+.btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.05); }
+.btn:active { transform: scale(0.97); }
+.btn-primary { border-color: var(--accent); color: var(--accent); }
+.btn-primary:hover { background: rgba(0,229,255,0.12); }
+.btn-success { border-color: var(--accent2); color: var(--accent2); }
+.btn-danger { border-color: var(--accent3); color: var(--accent3); }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn:disabled { opacity:0.35; cursor:default; pointer-events:none; }
+
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; text-align:center; }
+.stat-label { font-size: 10px; color: var(--text3); margin-bottom: 4px; letter-spacing: 0.05em; }
+.stat-value { font-size: 22px; font-weight: bold; color: var(--text); }
+.stat-unit { font-size: 11px; color: var(--text3); margin-left: 3px; }
+
+/* FORMULA / INFO BOX */
+.formula-box { background: var(--bg3); border-left: 3px solid var(--accent); padding: 10px 14px; font-size: 12px; color: var(--accent2); margin-bottom: 12px; border-radius: 0 4px 4px 0; line-height:1.7; }
+
+/* ── PIPELINE (signature element) ───────────────────────── */
+.pipeline-wrap { overflow-x: auto; padding: 4px 2px 10px; margin-bottom: 4px; }
+.pipeline-wrap::-webkit-scrollbar { height: 4px; }
+.pipeline { display: flex; align-items: center; min-width: max-content; }
+.pipe-node { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; opacity: 0.32; transition: opacity .25s, transform .25s; width: 54px; }
+.pipe-node.done { opacity: 1; }
+.pipe-node.current { opacity: 1; transform: scale(1.18); }
+.pipe-icon { width: 38px; height: 38px; border-radius: 9px; background: var(--bg3); border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all .25s; }
+.pipe-node.done .pipe-icon { border-color: var(--accent2); background: rgba(0,255,153,0.08); box-shadow: 0 0 10px rgba(0,255,153,0.15); }
+.pipe-node.current .pipe-icon { border-color: var(--accent); background: rgba(0,229,255,0.1); box-shadow: 0 0 14px rgba(0,229,255,0.4); }
+.pipe-num { font-size: 9px; color: var(--text3); letter-spacing: 0.05em; }
+.pipe-node.current .pipe-num { color: var(--accent); }
+.pipe-node.done .pipe-num { color: var(--accent2); }
+.pipe-connector { flex: 0 0 auto; width: 14px; height: 2px; background: var(--border2); margin: 0 1px 18px; transition: background .25s; }
+.pipe-connector.done { background: var(--accent2); }
+
+/* mode cards */
+.mode-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.mode-card { background: var(--bg3); border:1.5px solid var(--border2); border-radius:8px; padding:14px 12px; display:flex; flex-direction:column; gap:8px; }
+.mode-card h4 { font-size:13px; color:var(--text); }
+.mode-card .tag { font-size:10px; color:var(--text3); }
+.mode-card ul { list-style:none; font-size:10.5px; color:var(--text2); display:flex; flex-direction:column; gap:4px; }
+.mode-card ul li::before { content:'· '; color: var(--accent); }
+.mode-card.featured { border-color: var(--accent); }
+
+/* ── GAME SCREEN ─────────────────────────────────────────── */
+.game-topbar { display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text2); margin-bottom:10px; flex-wrap:wrap; gap:6px; }
+.game-topbar b { color: var(--accent); }
+.timer { font-family: var(--font-mono); font-size:13px; color: var(--accent4); padding:2px 10px; border:1px solid var(--accent4); border-radius:4px; }
+.timer.low { color: var(--accent3); border-color: var(--accent3); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: 0.3; } }
+
+.step-card { display:flex; gap:14px; align-items:flex-start; margin-bottom:14px; }
+.step-icon-big { width:64px; height:64px; flex-shrink:0; border-radius:12px; background: var(--bg3); border:1.5px solid var(--accent); display:flex; align-items:center; justify-content:center; font-size:32px; box-shadow: 0 0 16px rgba(0,229,255,0.15); }
+.step-meta .step-num { font-size:10px; color:var(--accent); letter-spacing:0.15em; text-transform:uppercase; margin-bottom:3px; }
+.step-meta .step-name { font-size:16px; color:var(--text); font-weight:bold; margin-bottom:3px; }
+.step-meta .step-tool { font-size:11px; color:var(--text3); }
+
+.question-box { font-size:13px; color:var(--text); line-height:1.7; margin-bottom:14px; background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:12px 14px; }
+.question-box .qtag { color:var(--accent); font-weight:bold; }
+
+.choices { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+.choice-btn { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 14px; background: var(--bg3); border:1.5px solid var(--border2); border-radius:8px; color:var(--text); font-family:var(--font-mono); font-size:12.5px; cursor:pointer; transition: all .15s; }
+.choice-btn:hover:not(.disabled) { border-color: var(--accent); background: rgba(0,229,255,0.06); }
+.choice-btn.correct { border-color: var(--accent2); background: rgba(0,255,153,0.1); color: var(--accent2); }
+.choice-btn.wrong { border-color: var(--accent3); background: rgba(255,107,107,0.08); color: var(--accent3); }
+.choice-btn.disabled { cursor:default; pointer-events:none; opacity:0.55; }
+.choice-letter { width:24px; height:24px; border-radius:50%; border:1.5px solid var(--border2); display:flex; align-items:center; justify-content:center; font-size:11px; flex-shrink:0; }
+.choice-btn.correct .choice-letter { border-color: var(--accent2); color:var(--accent2); }
+.choice-btn.wrong .choice-letter { border-color: var(--accent3); color:var(--accent3); }
+
+.feedback-box { border-radius:8px; padding:12px 14px; margin-bottom:12px; font-size:12px; line-height:1.8; }
+.feedback-box.ok { background: rgba(0,255,153,0.06); border:1px solid rgba(0,255,153,0.3); }
+.feedback-box.bad { background: rgba(255,107,107,0.06); border:1px solid rgba(255,107,107,0.3); color: var(--accent3); }
+.feedback-box .ftitle { font-weight:bold; margin-bottom:6px; display:block; }
+.feedback-box .ok-title { color: var(--accent2); }
+.feedback-box .fline { margin-bottom:4px; color: var(--text2); }
+.feedback-box .fline b { color: var(--text); }
+
+.hint-box { background: rgba(255,209,102,0.06); border:1px solid rgba(255,209,102,0.35); border-radius:8px; padding:10px 14px; font-size:12px; color: var(--accent4); margin-bottom:12px; }
+
+/* ── EXPLORE LIST ────────────────────────────────────────── */
+.explore-card { background: var(--bg3); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:8px; cursor:pointer; transition: border-color .15s; }
+.explore-card:hover { border-color: var(--accent); }
+.explore-head { display:flex; align-items:center; gap:12px; }
+.explore-icon { width:40px; height:40px; border-radius:8px; background: var(--bg2); border:1px solid var(--border2); display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+.explore-title { font-size:13px; color:var(--text); font-weight:bold; }
+.explore-tool { font-size:10.5px; color:var(--text3); }
+.explore-arrow { margin-left:auto; color:var(--text3); font-size:12px; transition: transform .2s; }
+.explore-card.open .explore-arrow { transform: rotate(90deg); color: var(--accent); }
+.explore-body { display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); font-size:12px; color:var(--text2); line-height:1.8; }
+.explore-card.open .explore-body { display:block; }
+.explore-body .fline b { color: var(--text); }
+
+/* ── COMPLETE SCREEN ─────────────────────────────────────── */
+.grade-wrap { text-align:center; padding: 1.5rem 0; }
+.grade-letter { font-size:64px; font-weight:bold; line-height:1; text-shadow: 0 0 30px currentColor; margin-bottom:6px; }
+.grade-letter.S { color:#ffd166; }
+.grade-letter.A { color:#00ff99; }
+.grade-letter.B { color:#00e5ff; }
+.grade-letter.C { color:#c77dff; }
+.grade-letter.D { color:#ff9f1c; }
+.grade-letter.F { color:#ff6b6b; }
+.grade-label { font-size:12px; color:var(--text2); letter-spacing:0.1em; }
+
+.divider { border:none; border-top:1px solid var(--border); margin:14px 0; }
+
+.hidden { display:none !important; }
+
+@media (max-width: 600px) {
+  .stats-grid, .mode-grid { grid-template-columns: repeat(2,1fr); }
+  .header-sub { display:none; }
+  .step-icon-big { width:52px; height:52px; font-size:26px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a href="https://circlenam.github.io/biogame/" class="header-back">◀ 오락실로</a>
+  <div class="header-title">⬡ 3D프린팅 LOC-SOP 트레이너</div>
+  <div class="header-sub">재능대학교 AI-바이오분석특화연구소<br>3D프린팅 마스터몰드 · PDMS Soft Lithography · 플라즈마본딩</div>
+</div>
+
+<div class="main">
+
+<!-- ════════════ INTRO SCREEN ════════════ -->
+<div id="screenIntro">
+
+  <div class="panel">
+    <div class="panel-title">// 00 · 공정 개요 (Fab Pipeline)</div>
+    <div class="formula-box">
+      AutoCAD(2D 채널 설계) → Fusion 360(3D 몰드 모델링) → 3D 프린팅 → IPA세척 → UV후경화 → PDMS 캐스팅(9:1) → Degassing → 오븐경화(70°C/2h+) → 디몰딩·컷팅·펀칭 → 플라즈마본딩(PDMS-Glass) → 누수테스트
+    </div>
+    <div class="pipeline-wrap"><div class="pipeline" id="pipelineIntro"></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">// 01 · 내 기록</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">최고 점수</div><div class="stat-value" id="bestScore">-</div></div>
+      <div class="stat-card"><div class="stat-label">플레이 횟수</div><div class="stat-value" id="playCount">0</div></div>
+      <div class="stat-card"><div class="stat-label">총 단계</div><div class="stat-value">11</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">// 02 · 모드 선택</div>
+    <div class="mode-grid">
+      <div class="mode-card featured">
+        <h4>🟢 연습 모드</h4>
+        <div class="tag">행동·이유·주의 상세 표시 · 초보자/복습용</div>
+        <ul>
+          <li>힌트 무제한</li>
+          <li>오답 시 즉시 피드백 후 재시도</li>
+          <li>점수는 참고용 (등급 없음)</li>
+        </ul>
+        <button class="btn btn-primary" onclick="startGame('practice')">시작</button>
+      </div>
+      <div class="mode-card">
+        <h4>🔵 시험 모드</h4>
+        <div class="tag">힌트 제한 + 타이머 · 평가/숙련도 확인</div>
+        <ul>
+          <li>힌트 3회만 제공</li>
+          <li>8분 제한시간</li>
+          <li>오답 시 감점, 최종 S~F 등급</li>
+        </ul>
+        <button class="btn btn-primary" onclick="startGame('exam')">시작</button>
+      </div>
+      <div class="mode-card">
+        <h4>🟣 자유 탐색</h4>
+        <div class="tag">SOP 전체를 카드로 열람 · 매뉴얼 대체</div>
+        <ul>
+          <li>11단계 전체 펼쳐보기</li>
+          <li>행동·이유·주의 모두 표시</li>
+          <li>순서/시간 제한 없음</li>
+        </ul>
+        <button class="btn btn-primary" onclick="startGame('explore')">시작</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ════════════ GAME SCREEN ════════════ -->
+<div id="screenGame" class="hidden">
+  <div class="panel">
+    <div class="pipeline-wrap"><div class="pipeline" id="pipelineGame"></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="game-topbar">
+      <span>단계 <b id="stepNumLabel">1</b> / 11</span>
+      <span id="hintCounter">힌트 사용: <b>0</b></span>
+      <span id="scoreLabel">점수: <b>0</b></span>
+      <span id="timerBox" class="timer hidden">⏱ 08:00</span>
+    </div>
+
+    <div class="step-card">
+      <div class="step-icon-big" id="stepIconBig">📐</div>
+      <div class="step-meta">
+        <div class="step-num" id="stepNumTag">STEP 01</div>
+        <div class="step-name" id="stepNameTag">채널 설계</div>
+        <div class="step-tool" id="stepToolTag">AutoCAD 2D</div>
+      </div>
+    </div>
+
+    <div class="question-box"><span class="qtag">🎯 행동</span> — <span id="questionText"></span></div>
+
+    <div class="choices" id="choicesWrap"></div>
+
+    <div id="hintBox" class="hint-box hidden"></div>
+    <div id="feedbackBox" class="feedback-box hidden"></div>
+
+    <div class="btn-row">
+      <button class="btn" id="btnHint" onclick="useHint()">💡 힌트</button>
+      <button class="btn btn-primary hidden" id="btnNext" onclick="nextStep()" style="margin-left:auto">다음 단계 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ EXPLORE SCREEN ════════════ -->
+<div id="screenExplore" class="hidden">
+  <div class="panel">
+    <div class="panel-title">// 자유 탐색 — 11단계 SOP 전체 보기</div>
+    <div id="exploreList"></div>
+  </div>
+  <button class="btn" onclick="goHome()">◀ 처음으로</button>
+</div>
+
+<!-- ════════════ COMPLETE SCREEN ════════════ -->
+<div id="screenComplete" class="hidden">
+  <div class="panel">
+    <div class="panel-title" id="completeTitle">// 트레이닝 완료</div>
+    <div class="grade-wrap">
+      <div class="grade-letter" id="gradeLetter">S</div>
+      <div class="grade-label" id="gradeLabel">EXCELLENT</div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">점수</div><div class="stat-value" id="resultScore">0</div></div>
+      <div class="stat-card"><div class="stat-label">오답 횟수</div><div class="stat-value" id="resultWrong">0</div></div>
+      <div class="stat-card"><div class="stat-label">힌트 사용</div><div class="stat-value" id="resultHints">0</div></div>
+    </div>
+    <hr class="divider">
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="goHome()">◀ 처음으로</button>
+      <button class="btn btn-success" id="btnRetry" onclick="retrySame()" style="margin-left:auto">↻ 다시 하기</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+const STEPS = [
+{icon:'📐',name:'채널 설계',tool:'AutoCAD · 2D 스케치',
+ q:'마이크로채널 패턴을 2D로 설계한 후, Fusion 360에서 불러올 수 있도록 어떤 형식으로 저장(내보내기)해야 할까요?',
+ choices:['DWG 파일 그대로 보관한다','DXF로 내보내기(Export) 한다','PDF로 저장한다','PNG 이미지로 캡처한다'],
+ correct:1,
+ reason:'DXF는 대부분의 3D CAD 소프트웨어(Fusion 360 등)와 호환되는 표준 2D 벡터 포맷으로, 채널 패턴의 정확한 치수를 그대로 불러올 수 있습니다.',
+ caution:'단위를 mm로 통일하고, 모든 채널 선이 폐곡선(closed loop)인지 확인하세요. 열린 선은 다음 단계의 돌출(Extrude) 작업에서 오류를 일으킵니다.',
+ hint:'3D 모델링 소프트웨어가 2D 도면을 불러올 때 가장 널리 쓰는 벡터 포맷을 떠올려 보세요.'},
+
+{icon:'🧱',name:'3D 몰드 모델링',tool:'Fusion 360',
+ q:'Fusion 360에서 DXF 채널 패턴을 불러온 뒤, 이를 입체 몰드 형태로 만들기 위해 사용하는 핵심 기능은?',
+ choices:['쉘(Shell)','돌출(Extrude)','회전(Revolve)','패턴 복사(Pattern)'],
+ correct:1,
+ reason:'돌출 높이가 곧 마이크로채널의 깊이가 됩니다. 동시에 PDMS를 부을 때 흘러넘치지 않도록 몰드 둘레에 욕조(벽) 형태도 함께 모델링합니다.',
+ caution:'돌출 방향(양각/음각)을 반드시 확인하고, 욕조 벽 높이는 부어 넣을 PDMS 양을 고려해 충분히 설계하세요. STL로 변환하기 전 단위를 다시 확인합니다.',
+ hint:'2D 스케치를 두께를 가진 3D 형상으로 밀어 올리는 기능입니다.'},
+
+{icon:'🖨️',name:'3D 프린터 출력',tool:'DLP 3D 프린터',
+ q:'마스터몰드 STL을 슬라이서에 불러왔습니다. 미세 채널의 형상 정밀도를 높이기 위해 가장 먼저 신경 써야 할 설정은?',
+ choices:['출력 속도를 최대로 높인다','레이어 두께를 최소화한다','지지대를 최대한 많이 추가한다','레진 온도를 낮춘다'],
+ correct:1,
+ reason:'레이어 두께가 작을수록 적층 단차(stair-stepping)가 줄어 채널 벽면이 매끄러워지고, 이는 이후 PDMS 채널의 형상 정밀도에 직접적인 영향을 줍니다.',
+ caution:'출력 방향에 따라서도 채널 표면 거칠기가 달라집니다. 채널의 길이 방향이 빌드 방향과 평행하지 않도록 배치하세요.',
+ hint:'한 층 한 층 쌓아 올리는 적층 단위의 크기를 생각해 보세요.'},
+
+{icon:'🧴',name:'IPA 세척',tool:'IPA 세척조 · 초음파세척기',
+ q:'출력이 끝난 마스터몰드를 IPA에 담가 세척하는 가장 중요한 목적은?',
+ choices:['표면 색상을 제거하기 위해','표면에 남은 미경화 레진을 제거하기 위해','출력물 무게를 줄이기 위해','냄새를 없애기 위해'],
+ correct:1,
+ reason:'출력물 표면에 남은 미경화 레진은 이후 PDMS와 접촉했을 때 PDMS 경화를 저해하거나, 채널 패턴 표면에 결함을 남길 수 있습니다.',
+ caution:'세척 시간이 과도하면 출력물이 IPA를 흡수해 미세하게 팽윤·변형될 수 있습니다. 적정 시간 내에서 초음파 세척을 병행하세요.',
+ hint:'레진 프린팅 후 표면에 남아있는, 아직 굳지 않은 액체 성분을 떠올려 보세요.'},
+
+{icon:'🔆',name:'UV 후경화',tool:'UV 경화기',
+ q:'IPA 세척 후 UV 경화기에서 후경화(post-cure)를 진행하는 이유는?',
+ choices:['표면을 매끄럽게 광택내기 위해','레진의 기계적 강도를 확보하고 PDMS 경화 저해를 방지하기 위해','출력물을 투명하게 만들기 위해','무게를 줄이기 위해'],
+ correct:1,
+ reason:'레진이 충분히 경화되지 않으면 PDMS와 접촉 시 경화를 방해(inhibition)할 수 있습니다. 후경화로 레진을 완전히 가교시켜 안정화합니다.',
+ caution:'과도한 UV 노출은 출력물의 변형이나 황변(yellowing)을 유발할 수 있으니 권장 시간을 지키세요.',
+ hint:'빛으로 추가 경화시키는 단계입니다. 무엇을 더 단단하게 만드는 걸까요?'},
+
+{icon:'🧪',name:'PDMS 제조·캐스팅',tool:'PDMS 키트',
+ q:'PDMS 베이스와 경화제를 혼합할 때, 본 SOP에서 사용하는 혼합비는?',
+ choices:['1 : 1','5 : 1','9 : 1','20 : 1'],
+ correct:2,
+ reason:'베이스:경화제 = 9:1 비율로 충분히 교반하여 균질한 혼합물을 만든 뒤 마스터몰드에 붓습니다.',
+ caution:'혼합비가 부정확하면 경화가 불균일하거나, 기포가 많이 생기거나, 최종 PDMS의 접착력·탄성이 저하될 수 있습니다.',
+ hint:'표준 Sylgard 184 비율(10:1)보다 경화제 비율이 한 단계 더 높은 비율입니다.'},
+
+{icon:'🌀',name:'Degassing (탈포)',tool:'데시케이터 · 진공펌프',
+ q:'PDMS를 마스터몰드에 부은 직후, 내부 기포를 제거하기 위해 수행하는 작업은?',
+ choices:['바로 오븐에 넣고 굽는다','데시케이터에 넣고 진공펌프를 작동시킨다','냉장고에 보관한다','손으로 표면을 두드린다'],
+ correct:1,
+ reason:'PDMS를 혼합하는 과정에서 발생한 기포는 채널 내부에 빈 공간(결함)을 남길 수 있습니다. 진공 탈포로 기포를 빼내야 깨끗한 채널을 얻을 수 있습니다.',
+ caution:'압력을 너무 급격히 낮추면 PDMS가 부풀어 올라 데시케이터 밖으로 넘칠 수 있습니다. 압력을 천천히 조절하세요.',
+ hint:'기체 방울을 제거하려면 주변 압력을 어떻게 바꿔야 할까요?'},
+
+{icon:'🔥',name:'오븐 경화',tool:'오븐',
+ q:'Degassing이 끝난 PDMS를 단단한 탄성체로 경화시키는 조건은?',
+ choices:['상온에서 24시간','70°C에서 2시간 이상','100°C에서 10분','4°C에서 1시간'],
+ correct:1,
+ reason:'70°C에서 2시간 이상 가열하면 PDMS 내부의 가교 결합(crosslinking)이 충분히 진행되어 안정적인 탄성체가 형성됩니다.',
+ caution:'오븐 내부 온도가 균일하지 않거나 경화 시간이 부족하면 일부가 덜 경화된 상태로 남아, 이후 본딩 불량의 원인이 될 수 있습니다.',
+ hint:'고무 같은 탄성을 얻으려면 적당한 온도에서 충분한 시간이 필요합니다.'},
+
+{icon:'✂️',name:'디몰딩·컷팅·펀칭',tool:'커터 · 바이오프시 펀치',
+ q:'경화된 PDMS를 몰드에서 떼어낸 뒤, 유체 입출구 구멍을 만들기 위해 사용하는 도구는?',
+ choices:['일반 가위','바이오프시 펀치(biopsy punch)','송곳','핀셋'],
+ correct:1,
+ reason:'바이오프시 펀치를 사용하면 일정한 직경의 깨끗한 원형 구멍을 만들 수 있어, 이후 튜빙을 연결했을 때 누수를 최소화할 수 있습니다.',
+ caution:'펀칭 위치가 채널 끝부분과 정확히 일치해야 합니다. 펀치 직경은 사용할 튜빙의 외경에 맞춰 선택하세요.',
+ hint:'의료·생물 실험에서 일정한 크기의 원형 구멍을 뚫을 때 쓰는 도구입니다.'},
+
+{icon:'⚡',name:'플라즈마 본딩',tool:'플라즈마 본더 (PDMS-Glass)',
+ q:'PDMS와 유리 슬라이드를 플라즈마 처리한 직후, 가장 먼저 해야 할 일은?',
+ choices:['수 시간 식힌 뒤 접합한다','즉시 정렬하여 접합한다','물로 씻어낸 뒤 접합한다','다시 오븐에서 굽는다'],
+ correct:1,
+ reason:'플라즈마 처리로 표면에 생성된 Si-OH 기는 시간이 지나면 반응성이 사라집니다. 처리 직후 신속하게 정렬·접합해야 Si-O-Si 공유결합이 형성되어 영구 접합됩니다.',
+ caution:'정렬 정확도가 무엇보다 중요합니다. 접합 후 가볍게 압력을 가하고, 필요하면 오븐에서 추가로 annealing하여 접합력을 강화하세요.',
+ hint:'표면이 활성화된 상태는 오래 유지되지 않습니다. 시간 싸움입니다.'},
+
+{icon:'💧',name:'완성품 검사·누수테스트',tool:'주사기 · 튜빙',
+ q:'완성된 칩의 본딩 불량(누수) 여부를 현장에서 간단히 확인하는 방법은?',
+ choices:['현미경으로 채널 모양만 관찰한다','주사기에 물을 채워 튜빙에 연결한 뒤 강하게 밀어넣는다','칩을 물에 담가두기만 한다','칩의 무게를 측정해 비교한다'],
+ correct:1,
+ reason:'입구에 연결한 튜빙을 통해 물을 가압 주입하면, 본딩 경계면이나 채널 벽에서 물이 새는지를 직접 눈으로 확인할 수 있는 가장 빠른 방법입니다.',
+ caution:'너무 강한 압력을 한 번에 가하면 본딩이 약한 부분이 터질 수 있습니다. 압력을 점진적으로 높이며 관찰하세요.',
+ hint:'압력을 가했을 때 약한 부분에서 어떤 현상이 일어날지 생각해 보세요.'}
+];
+
+const LETTERS=['①','②','③','④'];
+let mode='practice', curStep=0, score=0, wrongCount=0, hintsUsed=0, hintsRemaining=3;
+let answeredCorrect=false, wrongTries=0, hintUsedThisStep=false;
+let timerInterval=null, timeLeft=480;
+
+// ── localStorage stats ──
+function loadStats(){
+  const best=localStorage.getItem('locsop_best');
+  const plays=localStorage.getItem('locsop_plays')||0;
+  document.getElementById('bestScore').textContent = best?best:'-';
+  document.getElementById('playCount').textContent = plays;
+}
+function saveStats(finalScore){
+  const best=parseInt(localStorage.getItem('locsop_best')||'0');
+  if(finalScore>best) localStorage.setItem('locsop_best', finalScore);
+  const plays=parseInt(localStorage.getItem('locsop_plays')||'0');
+  localStorage.setItem('locsop_plays', plays+1);
+}
+
+// ── Pipeline render ──
+function renderPipeline(containerId, current){
+  const c=document.getElementById(containerId);
+  let html='';
+  STEPS.forEach((s,i)=>{
+    let cls='pipe-node';
+    if(current===undefined){ if(i===0) cls+=' current'; }
+    else { if(i<current) cls+=' done'; else if(i===current) cls+=' current'; }
+    html+=`<div class="${cls}"><div class="pipe-icon">${s.icon}</div><div class="pipe-num">${String(i+1).padStart(2,'0')}</div></div>`;
+    if(i<STEPS.length-1){
+      let cc='pipe-connector';
+      if(current!==undefined && i<current) cc+=' done';
+      html+=`<div class="${cc}"></div>`;
+    }
+  });
+  c.innerHTML=html;
+}
+
+function goHome(){
+  clearInterval(timerInterval);
+  document.getElementById('screenIntro').classList.remove('hidden');
+  document.getElementById('screenGame').classList.add('hidden');
+  document.getElementById('screenExplore').classList.add('hidden');
+  document.getElementById('screenComplete').classList.add('hidden');
+  loadStats();
+  renderPipeline('pipelineIntro');
+}
+
+// ── START ──
+function startGame(m){
+  mode=m;
+  document.getElementById('screenIntro').classList.add('hidden');
+  document.getElementById('screenComplete').classList.add('hidden');
+  if(m==='explore'){ renderExplore(); document.getElementById('screenExplore').classList.remove('hidden'); return; }
+
+  curStep=0; score=0; wrongCount=0; hintsUsed=0; hintsRemaining=3;
+  document.getElementById('screenGame').classList.remove('hidden');
+
+  const timerBox=document.getElementById('timerBox');
+  if(m==='exam'){
+    timerBox.classList.remove('hidden');
+    timeLeft=480;
+    clearInterval(timerInterval);
+    timerInterval=setInterval(tick,1000);
+  } else {
+    timerBox.classList.add('hidden');
+    clearInterval(timerInterval);
+  }
+  renderStep();
+}
+
+function tick(){
+  timeLeft--;
+  const m=Math.floor(timeLeft/60), s=timeLeft%60;
+  const box=document.getElementById('timerBox');
+  box.textContent=`⏱ ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  box.classList.toggle('low', timeLeft<=60);
+  if(timeLeft<=0){ clearInterval(timerInterval); finishGame(); }
+}
+
+// ── RENDER STEP ──
+function renderStep(){
+  const s=STEPS[curStep];
+  answeredCorrect=false; wrongTries=0; hintUsedThisStep=false;
+
+  renderPipeline('pipelineGame', curStep);
+  document.getElementById('stepNumLabel').textContent=curStep+1;
+  document.getElementById('stepIconBig').textContent=s.icon;
+  document.getElementById('stepNumTag').textContent='STEP '+String(curStep+1).padStart(2,'0');
+  document.getElementById('stepNameTag').textContent=s.name;
+  document.getElementById('stepToolTag').textContent=s.tool;
+  document.getElementById('questionText').textContent=s.q;
+  document.getElementById('scoreLabel').innerHTML='점수: <b>'+score+'</b>';
+  document.getElementById('hintCounter').innerHTML = mode==='exam'
+    ? `힌트 남음: <b>${hintsRemaining}</b>`
+    : `힌트 사용: <b>${hintsUsed}</b>`;
+
+  document.getElementById('hintBox').classList.add('hidden');
+  document.getElementById('feedbackBox').classList.add('hidden');
+  document.getElementById('btnNext').classList.add('hidden');
+  document.getElementById('btnHint').disabled = (mode==='exam' && hintsRemaining<=0);
+
+  const wrap=document.getElementById('choicesWrap');
+  wrap.innerHTML='';
+  s.choices.forEach((c,i)=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn';
+    btn.innerHTML=`<span class="choice-letter">${LETTERS[i]}</span><span>${c}</span>`;
+    btn.onclick=()=>selectChoice(i);
+    wrap.appendChild(btn);
+  });
+}
+
+// ── HINT ──
+function useHint(){
+  const s=STEPS[curStep];
+  if(mode==='exam'){
+    if(hintsRemaining<=0) return;
+    hintsRemaining--; hintsUsed++; hintUsedThisStep=true;
+    document.getElementById('hintCounter').innerHTML=`힌트 남음: <b>${hintsRemaining}</b>`;
+    document.getElementById('btnHint').disabled = hintsRemaining<=0;
+  } else {
+    hintsUsed++;
+    document.getElementById('hintCounter').innerHTML=`힌트 사용: <b>${hintsUsed}</b>`;
+  }
+  const hb=document.getElementById('hintBox');
+  hb.innerHTML='💡 <b>힌트</b> — '+s.hint;
+  hb.classList.remove('hidden');
+}
+
+// ── CHOICE SELECT ──
+function selectChoice(i){
+  if(answeredCorrect) return;
+  const s=STEPS[curStep];
+  const buttons=document.querySelectorAll('.choice-btn');
+
+  if(i===s.correct){
+    answeredCorrect=true;
+    buttons[i].classList.add('correct');
+    buttons.forEach((b,idx)=>{ if(idx!==i) b.classList.add('disabled'); });
+    buttons[i].classList.add('disabled');
+
+    // scoring
+    let pts=90;
+    pts -= wrongTries*25;
+    if(hintUsedThisStep) pts -= 15;
+    if(pts<0) pts=0;
+    score+=pts;
+    document.getElementById('scoreLabel').innerHTML='점수: <b>'+score+'</b>';
+
+    const fb=document.getElementById('feedbackBox');
+    fb.className='feedback-box ok';
+    fb.innerHTML=`<span class="ftitle ok-title">✅ 정답입니다 (+${pts}점)</span>
+      <div class="fline"><b>💡 이유</b> — ${s.reason}</div>
+      <div class="fline"><b>⚠️ 주의</b> — ${s.caution}</div>`;
+    fb.classList.remove('hidden');
+
+    const nextBtn=document.getElementById('btnNext');
+    nextBtn.textContent = (curStep===STEPS.length-1) ? '결과 보기 →' : '다음 단계 →';
+    nextBtn.classList.remove('hidden');
+    document.getElementById('btnHint').disabled=true;
+  } else {
+    wrongTries++; wrongCount++;
+    buttons[i].classList.add('wrong','disabled');
+
+    const fb=document.getElementById('feedbackBox');
+    fb.className='feedback-box bad';
+    if(mode==='practice'){
+      fb.innerHTML=`✗ 틀렸습니다. 다시 시도해 보세요. (이 단계의 이유·주의는 정답 후 표시됩니다)`;
+    } else {
+      fb.innerHTML=`✗ 틀렸습니다. (-25점) 다시 선택해 보세요.`;
+    }
+    fb.classList.remove('hidden');
+  }
+}
+
+function nextStep(){
+  if(curStep<STEPS.length-1){ curStep++; renderStep(); }
+  else { finishGame(); }
+}
+
+// ── FINISH ──
+function finishGame(){
+  clearInterval(timerInterval);
+  document.getElementById('screenGame').classList.add('hidden');
+  document.getElementById('screenComplete').classList.remove('hidden');
+
+  document.getElementById('resultScore').textContent=score;
+  document.getElementById('resultWrong').textContent=wrongCount;
+  document.getElementById('resultHints').textContent=hintsUsed;
+
+  const maxScore=90*STEPS.length; // 990
+  const pct = score/maxScore;
+  let grade, label, color;
+  if(mode==='practice'){
+    document.getElementById('completeTitle').textContent='// 연습 완료';
+    grade='—'; label='연습 모드는 등급이 없습니다 · 점수는 참고용입니다';
+  } else {
+    document.getElementById('completeTitle').textContent='// 시험 결과';
+    if(pct>=0.93){grade='S';label='EXCELLENT — 전체 SOP를 정확히 숙지했습니다';}
+    else if(pct>=0.82){grade='A';label='GREAT — 핵심 절차를 잘 이해하고 있습니다';}
+    else if(pct>=0.65){grade='B';label='GOOD — 일부 단계를 다시 점검해 보세요';}
+    else if(pct>=0.5){grade='C';label='FAIR — 주요 파라미터를 다시 확인하세요';}
+    else if(pct>=0.3){grade='D';label='NEED REVIEW — SOP를 처음부터 복습하세요';}
+    else {grade='F';label='RESTART — 자유탐색 모드로 먼저 학습해 보세요';}
+    saveStats(score);
+  }
+  const gl=document.getElementById('gradeLetter');
+  gl.textContent=grade;
+  gl.className='grade-letter '+(grade==='—'?'':grade);
+  document.getElementById('gradeLabel').textContent=label;
+  document.getElementById('btnRetry').textContent = mode==='practice' ? '↻ 다시 연습하기' : '↻ 다시 도전하기';
+}
+
+function retrySame(){ startGame(mode); }
+
+// ── EXPLORE ──
+function renderExplore(){
+  const wrap=document.getElementById('exploreList');
+  wrap.innerHTML='';
+  STEPS.forEach((s,i)=>{
+    const card=document.createElement('div');
+    card.className='explore-card';
+    card.innerHTML=`
+      <div class="explore-head">
+        <div class="explore-icon">${s.icon}</div>
+        <div>
+          <div class="explore-title">STEP ${String(i+1).padStart(2,'0')} · ${s.name}</div>
+          <div class="explore-tool">${s.tool}</div>
+        </div>
+        <div class="explore-arrow">▶</div>
+      </div>
+      <div class="explore-body">
+        <div class="fline"><b>🎯 행동</b> — ${s.q}</div>
+        <div class="fline"><b>✅ 정답</b> — ${s.choices[s.correct]}</div>
+        <div class="fline"><b>💡 이유</b> — ${s.reason}</div>
+        <div class="fline"><b>⚠️ 주의</b> — ${s.caution}</div>
+      </div>`;
+    card.onclick=()=>card.classList.toggle('open');
+    wrap.appendChild(card);
+  });
+}
+
+// ── INIT ──
+loadStats();
+renderPipeline('pipelineIntro');
+</script>
+</body>
+</html>
